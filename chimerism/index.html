@@ -1,9 +1,12 @@
-<!doctype html><html><head><meta charset=utf8><meta name=viewport content="width=device-width,initial-scale=1,viewport-fit=cover"><style>:root{color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}html{scroll-padding-top:env(safe-area-inset-top,0px)}body{margin:0;padding:0;font:14px -apple-system,BlinkMacSystemFont,sans-serif;background:#fff;color:#000}img{max-width:100%}[hidden]:not([hidden=until-found i]){display:none!important}</style></head><body>
+<!DOCTYPE html>
+<html>
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>LSK Chimerism Workbench</title>
-<meta name="claude:viewport-fit-sides" content="cover">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500;600&family=IBM+Plex+Sans:wght@400;500;600&display=swap">
 <style>
-/* Layout: one condition strip drives everything — point readout, curve family, forward grid, inverse grid. */
+/* Layout: sliders left, chart pinned right — both in view while dragging. Tables below. */
 :root{
   --bg:#f3f5f8; --surface:#ffffff; --sunk:#eef1f5; --line:#dde2ea;
   --fg:#131a23; --muted:#5a6675;
@@ -30,127 +33,135 @@
 }
 
 *{box-sizing:border-box}
+html,body{margin:0}
 body{
   background:var(--bg); color:var(--fg);
   font-family:var(--font-sans); font-size:15px; line-height:1.5;
   padding-left:max(16px,env(safe-area-inset-left,0px));
   padding-right:max(16px,env(safe-area-inset-right,0px));
-  padding-block:24px 48px;
+  padding-block:18px 48px;
 }
-.wrap{max-width:960px;margin:0 auto;display:flex;flex-direction:column;gap:18px}
+body::before{content:"";position:fixed;inset:0 0 auto;height:env(safe-area-inset-top,0px);z-index:20;background:var(--bg)}
+.wrap{max-width:1080px;margin:0 auto;display:flex;flex-direction:column;gap:14px}
 
-header{display:flex;flex-direction:column;gap:6px}
-.eyebrow{font-family:var(--font-mono);font-size:11px;font-weight:500;letter-spacing:.12em;text-transform:uppercase;color:var(--muted)}
-h1{margin:0;font-size:26px;font-weight:600;letter-spacing:-.02em;text-wrap:balance}
-header p{margin:0;color:var(--muted);font-size:14px;max-width:64ch}
+header{display:flex;flex-direction:column;gap:3px}
+.eyebrow{font-family:var(--font-mono);font-size:10.5px;font-weight:500;letter-spacing:.12em;text-transform:uppercase;color:var(--muted)}
+h1{margin:0;font-size:23px;font-weight:600;letter-spacing:-.02em}
 
-.panel{background:var(--surface);border:1px solid var(--line);border-radius:10px;padding:16px;min-width:0}
-.panel h2{margin:0 0 4px;font-family:var(--font-mono);font-size:11px;font-weight:500;letter-spacing:.12em;text-transform:uppercase;color:var(--muted)}
-.panel .lede{margin:0 0 14px;font-size:13px;color:var(--muted)}
-.panel h2:last-child{margin-bottom:0}
+.panel{background:var(--surface);border:1px solid var(--line);border-radius:10px;padding:15px;min-width:0}
+.panel h2{margin:0 0 3px;font-family:var(--font-mono);font-size:10.5px;font-weight:500;letter-spacing:.12em;text-transform:uppercase;color:var(--muted)}
+.panel .lede{margin:0 0 12px;font-size:12.5px;color:var(--muted)}
 
-/* ---- conditions ---- */
-.cond{display:grid;grid-template-columns:1fr 1fr;gap:2px 28px}
-@media (max-width:680px){ .cond{grid-template-columns:1fr} }
-.field{display:flex;flex-direction:column;gap:6px;margin-bottom:15px}
-.fhead{display:flex;align-items:center;justify-content:space-between;gap:10px}
-.fhead label{font-size:13px;font-weight:500;min-width:0}
-.field .hint{font-size:11.5px;color:var(--muted);line-height:1.35}
-.field input[type=number]{
-  font-family:var(--font-mono);font-variant-numeric:tabular-nums;font-size:14px;
-  padding:6px 8px;width:102px;flex:none;text-align:right;
-  background:var(--sunk);color:var(--fg);border:1px solid var(--line);border-radius:6px;
+/* ---- stage: controls + pinned chart ---- */
+.stage{display:grid;grid-template-columns:minmax(290px,360px) 1fr;gap:14px;align-items:start}
+.viz{position:sticky;top:max(6px,env(safe-area-inset-top,0px));z-index:5}
+@media (max-width:860px){
+  .stage{grid-template-columns:1fr}
+  .viz{order:-1;top:env(safe-area-inset-top,0px);
+       box-shadow:0 6px 16px -10px rgba(0,0,0,.45)}
 }
-.field input[type=number]:focus-visible{outline:2px solid var(--donor);outline-offset:1px}
-.slider{-webkit-appearance:none;appearance:none;width:100%;max-width:100%;height:18px;background:transparent;margin:0;padding:0;cursor:pointer}
-.slider::-webkit-slider-runnable-track{height:4px;border-radius:2px;background:var(--line)}
-.slider::-webkit-slider-thumb{-webkit-appearance:none;appearance:none;width:16px;height:16px;border-radius:50%;background:var(--donor);border:2px solid var(--surface);margin-top:-6px}
-.slider::-moz-range-track{height:4px;border-radius:2px;background:var(--line)}
-.slider::-moz-range-thumb{width:14px;height:14px;border:2px solid var(--surface);border-radius:50%;background:var(--donor)}
-.slider:focus-visible{outline:2px solid var(--donor);outline-offset:3px;border-radius:4px}
 
-.presets{display:flex;flex-wrap:wrap;gap:7px;margin-bottom:16px}
+/* ---- controls ---- */
+.presets{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:14px}
 .presets button{
-  font-family:var(--font-mono);font-size:11.5px;padding:5px 10px;cursor:pointer;
+  font-family:var(--font-mono);font-size:11px;padding:4px 9px;cursor:pointer;
   background:var(--sunk);color:var(--muted);border:1px solid var(--line);border-radius:999px;
 }
 .presets button:hover{color:var(--fg);border-color:var(--muted)}
 .presets button:focus-visible{outline:2px solid var(--donor);outline-offset:1px}
 
-/* ---- point readout ---- */
-.readout{display:grid;grid-template-columns:minmax(180px,1fr) 2fr;gap:20px;align-items:start}
-@media (max-width:680px){ .readout{grid-template-columns:1fr} }
-.big{display:flex;flex-direction:column;gap:2px}
-.big .k{font-family:var(--font-mono);font-size:11px;letter-spacing:.1em;text-transform:uppercase;color:var(--muted)}
-.big .v{font-family:var(--font-mono);font-variant-numeric:tabular-nums;font-size:42px;font-weight:600;line-height:1.05;color:var(--donor)}
-.big .v.h{color:var(--host);font-size:34px}
-.big .sub{font-size:12.5px;color:var(--muted)}
-.bigs{display:flex;flex-direction:column;gap:18px}
-.rows{display:flex;flex-direction:column}
-.row{display:flex;justify-content:space-between;align-items:baseline;gap:12px;padding:6px 0;border-bottom:1px dotted var(--line)}
-.row:last-child{border-bottom:0}
-.row .k{font-size:12.5px;color:var(--muted);min-width:0}
-.row .v{font-family:var(--font-mono);font-variant-numeric:tabular-nums;font-size:13.5px;font-weight:500;flex:none}
-.row .v.d{color:var(--donor)} .row .v.h{color:var(--host)}
+.field{display:flex;flex-direction:column;gap:3px;margin-bottom:11px}
+.field:last-child{margin-bottom:0}
+.fhead{display:flex;align-items:center;justify-content:space-between;gap:8px}
+.fhead label{font-size:12.5px;font-weight:500;min-width:0}
+.field .hint{font-size:11px;color:var(--muted);line-height:1.3}
+.field input[type=number]{
+  font-family:var(--font-mono);font-variant-numeric:tabular-nums;font-size:13px;
+  padding:4px 6px;width:88px;flex:none;text-align:right;
+  background:var(--sunk);color:var(--fg);border:1px solid var(--line);border-radius:5px;
+}
+.field input[type=number]:focus-visible{outline:2px solid var(--donor);outline-offset:1px}
+.slider{-webkit-appearance:none;appearance:none;width:100%;max-width:100%;height:16px;background:transparent;margin:0;padding:0;cursor:pointer}
+.slider::-webkit-slider-runnable-track{height:4px;border-radius:2px;background:var(--line)}
+.slider::-webkit-slider-thumb{-webkit-appearance:none;appearance:none;width:17px;height:17px;border-radius:50%;background:var(--donor);border:2px solid var(--surface);margin-top:-6.5px}
+.slider::-moz-range-track{height:4px;border-radius:2px;background:var(--line)}
+.slider::-moz-range-thumb{width:15px;height:15px;border:2px solid var(--surface);border-radius:50%;background:var(--donor)}
+.slider:focus-visible{outline:2px solid var(--donor);outline-offset:3px;border-radius:4px}
 
-/* ---- chart ---- */
-.seg{display:flex;flex-wrap:wrap;border:1px solid var(--line);border-radius:7px;overflow:hidden;width:fit-content;max-width:100%;margin-bottom:14px}
-.seg button{font-family:var(--font-sans);font-size:12.5px;font-weight:500;padding:7px 12px;border:0;border-right:1px solid var(--line);background:var(--surface);color:var(--muted);cursor:pointer}
+.counts{display:flex;flex-direction:column;gap:0;margin-top:13px;padding-top:11px;border-top:1px solid var(--line)}
+.crow{display:flex;justify-content:space-between;align-items:baseline;gap:10px;padding:4px 0}
+.crow .k{font-size:11.5px;color:var(--muted);min-width:0}
+.crow .v{font-family:var(--font-mono);font-variant-numeric:tabular-nums;font-size:12.5px;font-weight:500;flex:none}
+.crow .v.d{color:var(--donor)} .crow .v.h{color:var(--host)}
+
+/* ---- chart side ---- */
+.seg{display:flex;flex-wrap:wrap;border:1px solid var(--line);border-radius:7px;overflow:hidden;width:fit-content;max-width:100%;margin-bottom:10px}
+.seg button{font-family:var(--font-sans);font-size:12px;font-weight:500;padding:6px 10px;border:0;border-right:1px solid var(--line);background:var(--surface);color:var(--muted);cursor:pointer}
 .seg button:last-child{border-right:0}
 .seg button[aria-pressed="true"]{background:var(--donor);color:#fff}
 .seg button:focus-visible{outline:2px solid var(--fg);outline-offset:-2px}
-.legend{display:flex;flex-wrap:wrap;gap:6px 14px;margin-bottom:10px}
-.lg{display:flex;align-items:center;gap:6px;font-family:var(--font-mono);font-size:12px;font-variant-numeric:tabular-nums}
-.sw{width:14px;height:3px;border-radius:2px;flex:none}
-.chart-wrap{overflow-x:auto}
+.legend{display:flex;flex-wrap:wrap;gap:4px 12px;margin-bottom:8px}
+.lg{display:flex;align-items:center;gap:5px;font-family:var(--font-mono);font-size:11.5px;font-variant-numeric:tabular-nums}
+.sw{width:13px;height:3px;border-radius:2px;flex:none}
 svg{display:block;width:100%;height:auto;max-width:100%;color:var(--muted)}
 .axis-label{font-family:var(--font-mono);font-size:11px;fill:currentColor}
-.axis-title{font-family:var(--font-mono);font-size:11px;letter-spacing:.08em;fill:currentColor}
+.axis-title{font-family:var(--font-mono);font-size:10.5px;letter-spacing:.08em;fill:currentColor}
+
+.bigs{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin-top:10px;padding-top:11px;border-top:1px solid var(--line)}
+@media (max-width:420px){ .bigs{grid-template-columns:1fr 1fr} }
+.big{display:flex;flex-direction:column;gap:1px;min-width:0}
+.big .k{font-family:var(--font-mono);font-size:9.5px;letter-spacing:.09em;text-transform:uppercase;color:var(--muted)}
+.big .v{font-family:var(--font-mono);font-variant-numeric:tabular-nums;font-size:26px;font-weight:600;line-height:1.08;color:var(--donor)}
+.big .v.h{color:var(--host)}
+.big .sub{font-size:10.5px;color:var(--muted);line-height:1.3}
+
+.flag{margin-top:11px;padding:8px 10px;border-left:3px solid var(--donor);background:var(--sunk);border-radius:0 6px 6px 0;font-size:11.5px;color:var(--muted);line-height:1.45}
+.flag strong{color:var(--fg);font-weight:600}
+.flag.warn{border-left-color:var(--warn)}
 
 /* ---- tables ---- */
 .tbl-wrap{overflow-x:auto}
-table{border-collapse:collapse;width:100%;min-width:540px;font-size:13px}
-th,td{padding:6px 8px;text-align:right;border-bottom:1px solid var(--line);white-space:nowrap}
+table{border-collapse:collapse;width:100%;min-width:540px;font-size:12.5px}
+th,td{padding:5px 8px;text-align:right;border-bottom:1px solid var(--line);white-space:nowrap}
 th:first-child,td:first-child{text-align:left}
-thead th{font-family:var(--font-mono);font-size:11px;letter-spacing:.04em;color:var(--muted);font-weight:600;border-bottom:1px solid var(--fg);vertical-align:bottom}
-thead th .cap{display:block;font-size:9.5px;letter-spacing:.1em;text-transform:uppercase;font-weight:500;opacity:.75}
+thead th{font-family:var(--font-mono);font-size:10.5px;letter-spacing:.04em;color:var(--muted);font-weight:600;border-bottom:1px solid var(--fg);vertical-align:bottom}
+thead th .cap{display:block;font-size:9px;letter-spacing:.1em;text-transform:uppercase;font-weight:500;opacity:.75}
 tbody td{font-family:var(--font-mono);font-variant-numeric:tabular-nums}
 tbody td:first-child{font-weight:600}
 tbody tr.ref{outline:2px solid var(--host);outline-offset:-2px}
 tbody tr.ref td:first-child{color:var(--host)}
 td.hit{box-shadow:inset 0 0 0 2px var(--host)}
 td.na{color:var(--muted);opacity:.6}
-caption{caption-side:bottom;text-align:left;padding-top:10px;font-size:12px;color:var(--muted)}
+caption{caption-side:bottom;text-align:left;padding-top:9px;font-size:11.5px;color:var(--muted)}
 
-.flag{margin-top:13px;padding:9px 11px;border-left:3px solid var(--donor);background:var(--sunk);border-radius:0 6px 6px 0;font-size:12.5px;color:var(--muted)}
-.flag strong{color:var(--fg);font-weight:600}
-.flag.warn{border-left-color:var(--warn)}
-
-.notes{font-size:12.5px;color:var(--muted);line-height:1.6}
-.notes h3{margin:0 0 8px;font-family:var(--font-mono);font-size:11px;letter-spacing:.12em;text-transform:uppercase;font-weight:500;color:var(--muted)}
-.notes p{margin:0 0 9px}
+.notes{font-size:12px;color:var(--muted);line-height:1.6}
+.notes h3{margin:0 0 7px;font-family:var(--font-mono);font-size:10.5px;letter-spacing:.12em;text-transform:uppercase;font-weight:500;color:var(--muted)}
+.notes p{margin:0 0 8px}
 .notes p:last-child{margin-bottom:0}
-.notes code{font-family:var(--font-mono);font-size:12px;background:var(--sunk);padding:1px 4px;border-radius:3px;color:var(--fg)}
+.notes code{font-family:var(--font-mono);font-size:11.5px;background:var(--sunk);padding:1px 4px;border-radius:3px;color:var(--fg)}
 </style>
+</head>
+<body>
 
 <div class="wrap">
 
 <header>
   <span class="eyebrow">Competitive repopulation · CD45.1/CD45.2</span>
   <h1>LSK Chimerism Workbench</h1>
-  <p>One set of conditions drives four views: the single-point prediction, a family of curves over the depletion range, and lookup grids forward (depletion → chimerism) and inverse (chimerism → depletion required).</p>
 </header>
 
-<div class="panel">
-  <h2>Conditions</h2>
-  <p class="lede">Everything below recomputes live.</p>
-  <div class="presets">
-    <button type="button" data-p="carlos">Your experiment · 50k, 24% obs</button>
-    <button type="button" data-p="std">Standard competitive · 50k, 80% depl</button>
-    <button type="button" data-p="lethal">Lethal irradiation · 99.9% depl</button>
-    <button type="button" data-p="stressed">Stressed host · w = 0.75</button>
-  </div>
-  <div class="cond">
+<div class="stage">
+
+  <div class="panel controls">
+    <h2>Conditions</h2>
+    <p class="lede">Drag anything — the curve moves with it.</p>
+    <div class="presets">
+      <button type="button" data-p="carlos">Your experiment</button>
+      <button type="button" data-p="std">Standard competitive</button>
+      <button type="button" data-p="lethal">Lethal irradiation</button>
+      <button type="button" data-p="stressed">Stressed host</button>
+    </div>
+
     <div class="field">
       <div class="fhead"><label for="donorLSK">Donor LSK transplanted</label><input id="donorLSK" type="number" min="0" step="1000" value="50000"></div>
       <input class="slider" id="donorLSK_r" type="range" min="0" max="200000" step="1000" value="50000" aria-label="Donor LSK transplanted">
@@ -158,12 +169,11 @@ caption{caption-side:bottom;text-align:left;padding-top:10px;font-size:12px;colo
     <div class="field">
       <div class="fhead"><label for="eff">Engraftment efficiency (%)</label><input id="eff" type="number" min="0" max="100" step="0.5" value="15"></div>
       <input class="slider" id="eff_r" type="range" min="0" max="100" step="0.5" value="15" aria-label="Effective engraftment efficiency">
-      <span class="hint">Homing × functional lodging. Label-tracked homing runs 10–20%, which bounds this.</span>
+      <span class="hint">Homing × functional lodging. Label-tracked homing runs 10–20%.</span>
     </div>
     <div class="field">
       <div class="fhead"><label for="hostLSK">Host LSK total, naive</label><input id="hostLSK" type="number" min="0" step="5000" value="150000"></div>
       <input class="slider" id="hostLSK_r" type="range" min="50000" max="300000" step="5000" value="150000" aria-label="Host LSK total">
-      <span class="hint">Literature range 100k–200k; measure it in your own controls.</span>
     </div>
     <div class="field">
       <div class="fhead"><label for="depl">Host LT-HSC depletion (%)</label><input id="depl" type="number" min="0" max="100" step="0.5" value="80"></div>
@@ -172,68 +182,58 @@ caption{caption-side:bottom;text-align:left;padding-top:10px;font-size:12px;colo
     <div class="field">
       <div class="fhead"><label for="w">Host fitness weight</label><input id="w" type="number" min="0" max="3" step="0.05" value="1"></div>
       <input class="slider" id="w_r" type="range" min="0" max="2" step="0.05" value="1" aria-label="Host fitness weight">
-      <span class="hint">Per-cell output of a surviving host LT-HSC vs a fresh donor one. Irradiated or antibody-stressed: 0.5–1.0.</span>
+      <span class="hint">Output per surviving host LT-HSC vs a fresh donor one. Stressed hosts: 0.5–1.0.</span>
     </div>
     <div class="field">
       <div class="fhead"><label for="obs">Measured chimerism (%)</label><input id="obs" type="number" min="0" max="99.9" step="0.1" value="24"></div>
       <input class="slider" id="obs_r" type="range" min="0" max="99" step="0.5" value="24" aria-label="Measured donor chimerism">
-      <span class="hint">Peripheral blood myeloid at 16 weeks. Drives every back-calculation.</span>
+      <span class="hint">PB myeloid, 16 wk. Drives every back-calculation.</span>
     </div>
     <div class="field">
       <div class="fhead"><label for="freqN">LT-HSC frequency (1 in N)</label><input id="freqN" type="number" min="1" step="1" value="50"></div>
       <input class="slider" id="freqN_r" type="range" min="5" max="200" step="1" value="50" aria-label="LT-HSC frequency within LSK, one in N">
-      <span class="hint">Sets absolute cell counts only — it cancels out of every chimerism and depletion value here.</span>
+      <span class="hint">Sets cell counts only — cancels out of every percentage here.</span>
+    </div>
+
+    <div class="counts">
+      <div class="crow"><span class="k">Donor LT-HSC transplanted</span><span class="v d" id="r1">1,000</span></div>
+      <div class="crow"><span class="k">Donor LT-HSC lodged</span><span class="v d" id="r2">150</span></div>
+      <div class="crow"><span class="k">Host LT-HSC, naive</span><span class="v h" id="r3">3,000</span></div>
+      <div class="crow"><span class="k">Host LT-HSC surviving</span><span class="v h" id="r4">600</span></div>
+      <div class="crow"><span class="k">Host, fitness-weighted</span><span class="v h" id="r5">600</span></div>
+      <div class="crow"><span class="k">Host implied by measurement</span><span class="v h" id="r6">475</span></div>
     </div>
   </div>
-</div>
 
-<div class="panel">
-  <h2>At these conditions</h2>
-  <p class="lede">Forward prediction, and the same measurement read backward two ways.</p>
-  <div class="readout">
+  <div class="panel viz">
+    <div class="seg" role="group" aria-label="Variable that distinguishes the curves">
+      <button type="button" data-fam="eff" aria-pressed="true">Efficiency</button>
+      <button type="button" data-fam="dose" aria-pressed="false">Dose</button>
+      <button type="button" data-fam="w" aria-pressed="false">Fitness</button>
+      <button type="button" data-fam="host" aria-pressed="false">Host LSK</button>
+    </div>
+    <div class="legend" id="legend"></div>
+    <svg id="chart" viewBox="0 0 640 318" role="img" aria-label="Donor chimerism plotted against host LT-HSC depletion, one curve per setting"></svg>
     <div class="bigs">
       <div class="big">
-        <span class="k">Predicted chimerism</span>
+        <span class="k">Predicted</span>
         <span class="v" id="vChim">20.0%</span>
         <span class="sub" id="sChim">at 80% depletion</span>
       </div>
       <div class="big">
         <span class="k">Implied depletion</span>
         <span class="v h" id="vDepl">84.2%</span>
-        <span class="sub" id="sDepl">to explain 24.0% measured</span>
+        <span class="sub" id="sDepl">to explain 24.0%</span>
       </div>
       <div class="big">
         <span class="k">Implied efficiency</span>
         <span class="v h" id="vEff">19.0%</span>
-        <span class="sub" id="sEff">if depletion really is 80%</span>
+        <span class="sub" id="sEff">if depletion is 80%</span>
       </div>
     </div>
-    <div class="rows">
-      <div class="row"><span class="k">Donor LT-HSC transplanted</span><span class="v d" id="r1">1,000</span></div>
-      <div class="row"><span class="k">Donor LT-HSC lodged</span><span class="v d" id="r2">150</span></div>
-      <div class="row"><span class="k">Host LT-HSC, naive</span><span class="v h" id="r3">3,000</span></div>
-      <div class="row"><span class="k">Host LT-HSC surviving</span><span class="v h" id="r4">600</span></div>
-      <div class="row"><span class="k">Host LT-HSC, fitness-weighted</span><span class="v h" id="r5">600</span></div>
-      <div class="row"><span class="k">Host LT-HSC implied by measurement</span><span class="v h" id="r6">475</span></div>
-      <div class="row"><span class="k">Donor LT-HSC needed at entered depletion</span><span class="v d" id="r7">189</span></div>
-    </div>
+    <div class="flag" id="implied"></div>
   </div>
-  <div class="flag" id="pointFlag" hidden></div>
-</div>
 
-<div class="panel">
-  <h2>Curves vary by</h2>
-  <div class="seg" role="group" aria-label="Variable that distinguishes the curves">
-    <button type="button" data-fam="eff" aria-pressed="true">Efficiency</button>
-    <button type="button" data-fam="dose" aria-pressed="false">Donor dose</button>
-    <button type="button" data-fam="w" aria-pressed="false">Host fitness</button>
-    <button type="button" data-fam="host" aria-pressed="false">Host LSK total</button>
-  </div>
-  <div class="legend" id="legend"></div>
-  <div class="chart-wrap">
-    <svg id="chart" viewBox="0 0 680 350" role="img" aria-label="Donor chimerism plotted against host LT-HSC depletion, one curve per setting"></svg>
-  </div>
-  <div class="flag" id="implied"></div>
 </div>
 
 <div class="panel">
@@ -255,7 +255,7 @@ caption{caption-side:bottom;text-align:left;padding-top:10px;font-size:12px;colo
 <div class="panel notes">
   <h3>Model</h3>
   <p>Donor lodged <code>D = LSK_donor × f × e</code>. Host surviving <code>H = LSK_host × f × (1 − d) × w</code>. Chimerism <code>C = D / (D + H)</code>. Inverted: <code>d = 1 − (LSK_donor · e · (1−C)) / (LSK_host · w · C)</code>, and <code>e = (LSK_host · w · (1−d) · C) / (LSK_donor · (1−C))</code>.</p>
-  <p><strong>LT-HSC frequency cancels.</strong> It scales donor and host counts identically, so every chimerism, implied depletion and implied efficiency here is independent of whether you assume 1 in 50 or 1 in 140. It sets only the absolute cell counts in the readout.</p>
+  <p><strong>LT-HSC frequency cancels.</strong> It scales donor and host counts identically, so every chimerism, implied depletion and implied efficiency here is independent of whether you assume 1 in 50 or 1 in 140. It sets only the absolute cell counts.</p>
   <p>Efficiency and depletion are not separately identifiable from a single chimerism measurement — the inverse grid is a trade-off curve, not an answer. Pin one of them with an independent assay (a homing experiment, or LT-HSC counts in conditioned controls) or the back-calculation stays one equation in two unknowns.</p>
   <p>Not modelled: niche capacity limits, which 50,000 LSK plausibly exceeds; clonal expansion differences between donor and host; and residual circulating anti-c-Kit blocking donor engraftment if you transplant before the antibody clears.</p>
 </div>
@@ -302,7 +302,7 @@ caption{caption-side:bottom;text-align:left;padding-top:10px;font-size:12px;colo
   function fmtN(x){ return isFinite(x)?Math.round(x).toLocaleString('en-US'):'—' }
   function fmtP(x){ return isFinite(x)?x.toFixed(1)+'%':'—' }
 
-  var X0=56,X1=612,Y0=20,Y1=288;
+  var X0=50,X1=628,Y0=14,Y1=258;
   function X(d){return X0+(d/100)*(X1-X0)}
   function Y(c){return Y1-(c/100)*(Y1-Y0)}
   function nearest(arr,v,tol){
@@ -314,40 +314,25 @@ caption{caption-side:bottom;text-align:left;padding-top:10px;font-size:12px;colo
   function render(){
     var p=base(), F=FAM[fam], d=n('depl'), C=n('obs'), f=n('freqN')>0?1/n('freqN'):0;
 
-    /* ---- point readout ---- */
     var D=p.donorLSK*f*p.eff, HT=p.hostLSK*f, HS=HT*(1-d/100), HW=HS*p.w;
     var cPred=(D+HW)>0?(D/(D+HW))*100:0;
     var dImp=deplFor(p,C), eImp=effFor(p,C,d);
     var c=C/100;
     var HSimp=(C>0&&C<100&&p.w>0)?D*(1-c)/(c*p.w):NaN;
-    var Dneed=(C>0&&C<100)?c*HW/(1-c):NaN;
 
     document.getElementById('vChim').textContent=fmtP(cPred);
     document.getElementById('sChim').textContent='at '+d.toFixed(1)+'% depletion';
     document.getElementById('vDepl').textContent=fmtP(dImp);
-    document.getElementById('sDepl').textContent='to explain '+C.toFixed(1)+'% measured';
+    document.getElementById('sDepl').textContent='to explain '+C.toFixed(1)+'%';
     document.getElementById('vEff').textContent=fmtP(eImp);
-    document.getElementById('sEff').textContent='if depletion really is '+d.toFixed(1)+'%';
+    document.getElementById('sEff').textContent='if depletion is '+d.toFixed(1)+'%';
     document.getElementById('r1').textContent=fmtN(p.donorLSK*f);
     document.getElementById('r2').textContent=fmtN(D);
     document.getElementById('r3').textContent=fmtN(HT);
     document.getElementById('r4').textContent=fmtN(HS);
     document.getElementById('r5').textContent=fmtN(HW);
     document.getElementById('r6').textContent=fmtN(HSimp);
-    document.getElementById('r7').textContent=fmtN(Dneed);
 
-    var msgs=[], pf=document.getElementById('pointFlag');
-    if(!(C>0&&C<100)) msgs.push('Set a measured chimerism between 0 and 100% for the two back-calculations.');
-    if(isFinite(dImp)&&dImp>100) msgs.push('Implied depletion exceeds 100% — the measurement is higher than this dose and efficiency can produce. Efficiency is higher than entered, or host cells are impaired (lower w).');
-    if(isFinite(dImp)&&dImp<0) msgs.push('Implied depletion is negative — the measurement is below what an unconditioned host would give at this dose.');
-    if(isFinite(eImp)&&eImp>100) msgs.push('Implied efficiency exceeds 100% — more donor LT-HSCs would have to lodge than were transplanted. Depletion is better than entered, or host fitness is below 1.');
-    if(msgs.length){ pf.className='flag warn'; pf.innerHTML='<strong>Check.</strong> '+msgs.join(' '); pf.hidden=false }
-    else {
-      pf.className='flag'; pf.hidden=false;
-      pf.innerHTML='<strong>Two unknowns, one measurement.</strong> '+C.toFixed(1)+'% is equally consistent with '+fmtP(dImp)+' depletion at '+(p.eff*100).toFixed(1)+'% efficiency and with '+d.toFixed(1)+'% depletion at '+fmtP(eImp)+' efficiency. Pin one independently.';
-    }
-
-    /* ---- curves ---- */
     document.getElementById('legend').innerHTML = F.vals.map(function(v,i){
       return '<span class="lg"><span class="sw" style="background:'+CC[i]+'"></span>'+F.fmt(v)+'</span>';
     }).join('');
@@ -355,15 +340,15 @@ caption{caption-side:bottom;text-align:left;padding-top:10px;font-size:12px;colo
     var s='';
     for(var v=0;v<=100;v+=25){
       s+='<line x1="'+X0+'" y1="'+Y(v)+'" x2="'+X1+'" y2="'+Y(v)+'" stroke="currentColor" stroke-opacity=".18"/>';
-      s+='<text class="axis-label" x="'+(X0-9)+'" y="'+(Y(v)+4)+'" text-anchor="end">'+v+'</text>';
-      s+='<text class="axis-label" x="'+X(v)+'" y="'+(Y1+20)+'" text-anchor="middle">'+v+'</text>';
+      s+='<text class="axis-label" x="'+(X0-8)+'" y="'+(Y(v)+4)+'" text-anchor="end">'+v+'</text>';
+      s+='<text class="axis-label" x="'+X(v)+'" y="'+(Y1+19)+'" text-anchor="middle">'+v+'</text>';
     }
-    s+='<text class="axis-title" x="'+((X0+X1)/2)+'" y="'+(Y1+44)+'" text-anchor="middle">HOST LT-HSC DEPLETION (%)</text>';
-    s+='<text class="axis-title" transform="translate(16,'+((Y0+Y1)/2)+') rotate(-90)" text-anchor="middle">DONOR CHIMERISM (%)</text>';
-    s+='<line x1="'+X(d)+'" y1="'+Y0+'" x2="'+X(d)+'" y2="'+Y1+'" stroke="currentColor" stroke-opacity=".35" stroke-width="1" stroke-dasharray="2 3"/>';
+    s+='<text class="axis-title" x="'+((X0+X1)/2)+'" y="'+(Y1+40)+'" text-anchor="middle">HOST LT-HSC DEPLETION (%)</text>';
+    s+='<text class="axis-title" transform="translate(13,'+((Y0+Y1)/2)+') rotate(-90)" text-anchor="middle">DONOR CHIMERISM (%)</text>';
+    s+='<line x1="'+X(d)+'" y1="'+Y0+'" x2="'+X(d)+'" y2="'+Y1+'" stroke="currentColor" stroke-opacity=".38" stroke-width="1" stroke-dasharray="2 3"/>';
     if(C>0&&C<100){
       s+='<line x1="'+X0+'" y1="'+Y(C)+'" x2="'+X1+'" y2="'+Y(C)+'" stroke="var(--host)" stroke-width="1.5" stroke-dasharray="5 4"/>';
-      s+='<text class="axis-label" x="'+X1+'" y="'+(Y(C)-7)+'" text-anchor="end" fill="var(--host)">measured '+C.toFixed(1)+'%</text>';
+      s+='<text class="axis-label" x="'+X1+'" y="'+(Y(C)-6)+'" text-anchor="end" fill="var(--host)">measured '+C.toFixed(1)+'%</text>';
     }
 
     var impl=[];
@@ -377,6 +362,7 @@ caption{caption-side:bottom;text-align:left;padding-top:10px;font-size:12px;colo
         s+='<circle cx="'+X(di)+'" cy="'+Y(C)+'" r="4.5" fill="'+CC[i]+'" stroke="var(--surface)" stroke-width="1.5"/>';
       }
     });
+    s+='<circle cx="'+X(d)+'" cy="'+Y(cPred)+'" r="3.5" fill="none" stroke="currentColor" stroke-width="1.5"/>';
     document.getElementById('chart').innerHTML=s;
 
     var box=document.getElementById('implied');
@@ -395,7 +381,6 @@ caption{caption-side:bottom;text-align:left;padding-top:10px;font-size:12px;colo
       }).join(' · ');
     }
 
-    /* ---- forward grid ---- */
     var head='<tr><th>Depletion<span class="cap">host LT-HSC</span></th>'+F.vals.map(function(v,i){
       return '<th style="color:'+CC[i]+'">'+F.fmt(v)+'<span class="cap">'+F.label+'</span></th>';
     }).join('')+'</tr>';
@@ -418,7 +403,6 @@ caption{caption-side:bottom;text-align:left;padding-top:10px;font-size:12px;colo
     document.getElementById('ledeA').textContent='Rows: host depletion. Columns: '+F.label.toLowerCase()+'. Outlined row is your entered depletion; outlined cells sit at the depletion implied by the measurement.';
     document.getElementById('capA').textContent=caption(p,F);
 
-    /* ---- inverse grid ---- */
     var list=TARGET.slice();
     if(C>0&&C<100&&list.indexOf(C)<0){ list.push(C); list.sort(function(a,b){return a-b}) }
     var rowsB='';
@@ -436,7 +420,7 @@ caption{caption-side:bottom;text-align:left;padding-top:10px;font-size:12px;colo
     });
     document.getElementById('bodyB').innerHTML=rowsB;
     document.getElementById('ledeB').textContent='Rows: chimerism wanted or measured. Columns: '+F.label.toLowerCase()+'. Outlined row is your measurement.';
-    document.getElementById('capB').textContent='"None" means an unconditioned host already yields that chimerism; "&gt;100" means it is unreachable at that setting. '+caption(p,F);
+    document.getElementById('capB').innerHTML='"None" means an unconditioned host already yields that chimerism; "&gt;100" means it is unreachable at that setting. '+caption(p,F);
   }
 
   function caption(p,F){
@@ -454,7 +438,6 @@ caption{caption-side:bottom;text-align:left;padding-top:10px;font-size:12px;colo
     lethal:{donorLSK:50000,eff:15,hostLSK:150000,depl:99.9,w:0.5,obs:95,freqN:50},
     stressed:{donorLSK:50000,eff:15,hostLSK:150000,depl:80,w:0.75,obs:24,freqN:50}
   };
-
   function setVal(id,v){
     el[id].value=v;
     var rng=document.getElementById(id+'_r');
@@ -485,5 +468,5 @@ caption{caption-side:bottom;text-align:left;padding-top:10px;font-size:12px;colo
   render();
 })();
 </script>
-
-</body></html>
+</body>
+</html>
